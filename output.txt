@@ -1,0 +1,787 @@
+i want to add a page in the assosiaction menu , and i need you to fix and tailor this prompt to acheive what i need the tray can contain 6 items but each item has its quantitiy (from 1 till it's amount in the menu) with a + and a - Under each type of donut to determine the amount . same thing goes for the drink and extras
+
+
+
+
+# SIXER: full code
+
+A donut shop on one screen — tap a donut on the counter and it flies into an open box of six, an order slip adds it up, and "Close the box" drops the lid on, stamps a sticker onto it and confirms the order.
+
+Below is the complete source of the demo at https://smartduke.studio/templates/sixer. Create these files **exactly as written**. Do not restyle, rename, simplify or "improve" anything: every number in them is tuned.
+
+## 1. Set up the project
+
+Create a Next.js app (App Router, TypeScript, Tailwind CSS v4, `src/` folder):
+
+```bash
+npx create-next-app@latest sixer --ts --app --src-dir --tailwind --eslint --import-alias "@/*" --use-npm
+cd sixer
+```
+
+It needs Next.js 16 and React 19 (what create-next-app installs today).
+
+Then replace or create the 6 files in section 3. Delete anything else create-next-app put in `src/app/` (for example `page.module.css`) except `favicon.ico`.
+
+Run `npm run dev` and open http://localhost:3000.
+
+## 2. Pictures, films and fonts
+
+Every picture and film is already hosted at https://smartduke.studio/demo/sixer/ and those exact URLs are written into the files below: do not download, rename or re-host them. Fonts load through `next/font` in `layout.tsx`.
+
+## 3. The files
+
+### `next.config.ts`
+
+````ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {};
+
+export default nextConfig;
+````
+
+### `src/app/globals.css`
+
+````css
+@import "tailwindcss";
+
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --blue: #2a45e2;
+  --blue-2: #3d5bff;
+  --cream: #fff4e2;
+  --ink: #131a3a;
+  --pink: #ffb9cf;
+  --yolk: #ffd23f;
+  --berry: #ff4f87;
+}
+
+/* clip, never hidden: hidden would turn body into a scroll container */
+html, body { overflow-x: clip; }
+html { background: var(--blue); }
+body { margin: 0; font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+
+/* ── the scene ──────────────────────────────────────────────────────
+   One screen, three columns: the counter, the box, the order slip.
+   --B is the width of the box; the donuts, the lid and the extras are
+   all sized from it. */
+.sixer {
+  --edge: clamp(20px, 3.6vw, 56px);
+  --B: min(39vw, 70svh, 640px);
+  position: relative;
+  height: 100svh;
+  min-height: 660px;
+  overflow: clip;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(330px, 29vw) minmax(0, 1fr) clamp(240px, 20vw, 292px);
+  /* the two flexible rows share the spare height, so the words and the
+     counter stay together in the middle of a tall screen */
+  grid-template-rows: 84px minmax(0, 1fr) auto auto minmax(0, 1fr);
+  grid-template-areas: "head head head" ". stage slip" "copy stage slip" "shelf stage slip" ". stage slip";
+  column-gap: clamp(18px, 2.4vw, 40px);
+  padding: 0 var(--edge) 26px;
+  color: var(--cream);
+  background:
+    radial-gradient(70% 70% at 56% 58%, var(--blue-2) 0%, transparent 70%),
+    radial-gradient(50% 40% at 0% 0%, #2238c4 0%, transparent 70%),
+    var(--blue);
+}
+
+/* ── header ── */
+.sx-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; }
+.sx-brand { display: flex; align-items: center; gap: 7px; color: inherit; text-decoration: none; font-family: var(--font-display), sans-serif; font-size: 27px; line-height: 1; }
+.sx-brand i { width: 17px; height: 17px; border-radius: 50%; border: 5px solid var(--pink); }
+.sx-nav { display: flex; gap: 32px; }
+.sx-nav a { color: inherit; text-decoration: none; font-size: 14px; font-weight: 500; opacity: 0.78; transition: opacity 0.2s; }
+.sx-nav a:hover { opacity: 1; }
+.sx-cta { background: var(--yolk); color: var(--ink); text-decoration: none; font-size: 13.5px; font-weight: 700; padding: 11px 18px; border-radius: 999px; transition: transform 0.25s var(--ease); }
+.sx-cta:hover { transform: translateY(-2px); }
+
+/* ── the words ── */
+.sx-copy { grid-area: copy; }
+.sx-eyebrow { margin: 0; font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--pink); }
+.sx-title { margin: 8px 0 0; font-family: var(--font-display), sans-serif; font-weight: 400; font-size: min(8.6vw, 17svh, 138px); line-height: 0.84; letter-spacing: -0.01em; }
+.sx-title em { font-style: normal; color: var(--yolk); }
+.sx-sub { margin: clamp(10px, 1.8svh, 18px) 0 0; max-width: 34ch; font-size: 15px; line-height: 1.45; opacity: 0.86; }
+
+/* ── the counter: every donut, and two extras ── */
+.sx-shelf { grid-area: shelf; min-width: 0; margin-top: clamp(14px, 3.4svh, 38px); }
+.sx-shelf-in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 7px; border-radius: 26px; background: rgba(255, 255, 255, 0.11); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.sx-tile { position: relative; display: grid; justify-items: center; gap: 1px; padding: clamp(5px, 1.1svh, 10px) 2px clamp(5px, 1svh, 9px); border-radius: 19px; transition: background 0.2s, opacity 0.2s; }
+.sx-tile:not(:disabled):hover { background: rgba(255, 255, 255, 0.13); }
+.sx-tile:disabled { opacity: 0.45; }
+.sx-tile.is-on { background: rgba(255, 255, 255, 0.18); }
+.sx-thumb { width: clamp(38px, 7svh, 60px); aspect-ratio: 1; display: grid; place-items: center; filter: drop-shadow(0 5px 5px rgba(8, 14, 70, 0.35)); transition: transform 0.3s var(--spring); }
+.sx-tile:not(:disabled):hover .sx-thumb { transform: translateY(-4px) rotate(-14deg) scale(1.08); }
+.sx-tile:not(:disabled):active .sx-thumb { transform: scale(0.9); }
+.sx-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.sx-name { margin-top: 4px; font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center; }
+.sx-price { font-family: var(--font-mono), monospace; font-size: 10.5px; opacity: 0.7; }
+.sx-count { position: absolute; top: 5px; right: 12%; min-width: 19px; height: 19px; padding: 0 5px; display: grid; place-items: center; border-radius: 10px; background: var(--yolk); color: var(--ink); font-family: var(--font-mono), monospace; font-size: 10.5px; font-weight: 500; animation: sx-pop 0.3s var(--spring) both; }
+.sx-tile-extra .sx-thumb { scale: 0.92; }
+.sx-note { margin: 10px 4px 0; min-height: 2.7em; font-size: 12.5px; line-height: 1.35; opacity: 0.8; }
+.sx-note b { font-weight: 700; color: var(--yolk); }
+
+/* ── the box ── */
+.sx-stage { grid-area: stage; position: relative; display: grid; align-content: center; justify-items: center; gap: clamp(10px, 2svh, 20px); min-width: 0; }
+.sx-meter { margin: 0; display: flex; align-items: center; gap: 6px; padding: 7px 14px 7px 11px; border-radius: 999px; background: rgba(19, 26, 58, 0.34); font-family: var(--font-mono), monospace; font-size: 11px; letter-spacing: 0.08em; }
+.sx-meter i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 244, 226, 0.55); transition: background 0.25s, box-shadow 0.25s, transform 0.3s var(--spring); }
+.sx-meter i.is-on { background: var(--yolk); box-shadow: none; transform: scale(1.15); }
+.sx-meter span { margin-left: 5px; text-transform: uppercase; }
+
+.sx-box { position: relative; width: var(--B); aspect-ratio: 1 / var(--ratio); filter: drop-shadow(0 calc(var(--B) * 0.05) calc(var(--B) * 0.05) rgba(8, 14, 70, 0.45)); }
+.sx-box-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+/* the six places: a faint ring on the paper until a donut covers it */
+.sx-slot { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: calc(var(--size) * 78%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 1.5px dashed rgba(19, 26, 58, 0.13); }
+
+/* A donut in the box. It is placed with left/top and the `translate`
+   property, which leaves `transform` free for the flight in. */
+.sx-piece { position: absolute; z-index: 2; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: calc(var(--size) * 100%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.sx-piece-in { display: grid; place-items: center; width: 100%; height: 100%; rotate: var(--turn); filter: drop-shadow(0 calc(var(--B) * 0.012) calc(var(--B) * 0.012) rgba(60, 30, 10, 0.4)); transition: transform 0.3s var(--spring), opacity 0.25s; }
+.sx-piece-in img { width: 100%; height: 100%; object-fit: contain; }
+.sx-piece:not(:disabled):hover .sx-piece-in { transform: scale(1.07) rotate(8deg); }
+.sx-piece.is-opening .sx-piece-in { animation: sx-set 0.55s var(--ease) var(--d) both; }
+.sx-piece.is-leaving .sx-piece-in { transform: translateY(-34%) scale(0.5) rotate(-70deg); opacity: 0; transition: transform 0.3s ease-in, opacity 0.26s ease-in; }
+.sx-piece:focus-visible { outline: 3px solid var(--yolk); outline-offset: -4px; }
+@keyframes sx-set {
+  0% { opacity: 0; transform: translateY(-30%) scale(1.5) rotate(-50deg); }
+  70% { opacity: 1; transform: translateY(0) scale(0.95) rotate(4deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* the lid waits above the box, out of sight, until the box is closed */
+.sx-lid { position: absolute; z-index: 40; inset: 0; pointer-events: none; opacity: 0; transform: translateY(-58%) rotate(-9deg) scale(1.12); transition: transform 0.5s cubic-bezier(0.5, 0, 0.75, 0.4), opacity 0.18s; }
+.sx-lid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.is-closed .sx-lid { opacity: 1; transform: none; }
+/* centred with inset + auto margins: `translate` beside `transform` in one rule was dropped by the CSS build */
+.sx-seal { position: absolute; inset: 0; margin: auto; width: 27%; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 2%; border-radius: 50%; background: var(--yolk); color: var(--ink); box-shadow: 0 2px 0 rgba(120, 80, 0, 0.35), inset 0 0 0 calc(var(--B) * 0.006) var(--ink); opacity: 0; transform: scale(2.4) rotate(-40deg); transition: transform 0.4s var(--spring), opacity 0.15s; }
+.is-closed .sx-seal { opacity: 1; transform: rotate(-9deg); transition-delay: 0.85s; }
+.sx-seal b { font-family: var(--font-display), sans-serif; font-weight: 400; font-size: calc(var(--B) * 0.058); line-height: 1; }
+.sx-seal i { font-family: var(--font-mono), monospace; font-style: normal; font-size: calc(var(--B) * 0.021); letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* extras stand beside the box */
+.sx-extra { position: absolute; z-index: 3; width: calc(var(--B) * 0.21); aspect-ratio: 1; display: grid; place-items: center; filter: drop-shadow(0 calc(var(--B) * 0.02) calc(var(--B) * 0.02) rgba(8, 14, 70, 0.45)); opacity: 0; transform: scale(0.4) rotate(-40deg); transition: transform 0.45s var(--spring), opacity 0.2s; pointer-events: none; }
+.sx-extra img { width: 100%; height: 100%; object-fit: contain; }
+.sx-extra.is-on { opacity: 1; transform: none; }
+/* on the counter in front of the box, overlapping its front edge a little */
+.sx-extra-coffee { left: calc(50% + var(--B) * 0.27); top: calc(50% + var(--B) * 0.3); }
+.sx-extra-holes { left: calc(50% + var(--B) * 0.04); top: calc(50% + var(--B) * 0.31); }
+
+/* ── the order slip ── */
+.sx-slip { grid-area: slip; align-self: center; filter: drop-shadow(0 18px 24px rgba(8, 14, 70, 0.4)); }
+.sx-slip-in {
+  position: relative; padding: 30px 20px 18px; rotate: 1.4deg; background: var(--cream); color: var(--ink);
+  font-family: var(--font-mono), monospace; font-size: 12px;
+  /* a torn-off pad: a row of punched holes along the top edge */
+  -webkit-mask: radial-gradient(circle at 9px 0, transparent 5px, #000 5.6px) -9px 0 / 18px 100%;
+  mask: radial-gradient(circle at 9px 0, transparent 5px, #000 5.6px) -9px 0 / 18px 100%;
+}
+.sx-slip-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 12px; padding-bottom: 11px; border-bottom: 1.5px solid var(--ink); }
+.sx-slip-head b { font-family: var(--font-display), sans-serif; font-weight: 400; font-size: 21px; line-height: 1; }
+.sx-slip-head span { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.6; }
+.sx-lines { list-style: none; margin: 0; padding: 0; max-height: max(96px, calc(100svh - 500px)); overflow-y: auto; scrollbar-width: thin; }
+.sx-lines li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 4px 0; animation: sx-rise 0.35s var(--ease) both; }
+.sx-lines li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-lines li em { font-style: normal; opacity: 0.55; }
+.sx-lines li b { font-weight: 500; min-width: 48px; text-align: right; }
+.sx-lines li button { width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(19, 26, 58, 0.3); font-size: 12px; line-height: 1; opacity: 0.55; transition: opacity 0.2s, background 0.2s, color 0.2s; }
+.sx-lines li button:not(:disabled):hover { opacity: 1; background: var(--ink); color: var(--cream); }
+.sx-lines li button:disabled { opacity: 0.15; }
+.sx-lines li.sx-deal { color: #d6245f; }
+.sx-lines li.sx-deal i { width: 17px; }
+.sx-empty { margin: 6px 0 0; opacity: 0.55; line-height: 1.4; }
+.sx-total { display: flex; align-items: baseline; justify-content: space-between; margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed rgba(19, 26, 58, 0.4); }
+.sx-total span { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
+.sx-total b { font-family: var(--font-display), sans-serif; font-weight: 400; font-size: 31px; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.sx-actions { display: flex; gap: 8px; margin-top: 18px; }
+.sx-go { flex: 1.5; padding: 14px 16px; border-radius: 999px; background: var(--yolk); color: var(--ink); font-weight: 700; font-size: 14.5px; letter-spacing: -0.01em; white-space: nowrap; box-shadow: 0 3px 0 #b98d0d; transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s; }
+.sx-go:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 4px 0 #b98d0d; }
+.sx-go:not(:disabled):active { transform: translateY(3px); box-shadow: 0 0 0 #b98d0d; }
+.sx-go:disabled { opacity: 0.55; box-shadow: none; }
+.sx-over { flex: 1; padding: 14px 12px; border-radius: 999px; border: 1px solid rgba(255, 244, 226, 0.4); font-weight: 600; font-size: 13.5px; white-space: nowrap; transition: background 0.2s; }
+.sx-over:hover { background: rgba(255, 244, 226, 0.12); }
+
+/* ── order placed ── */
+.sx-veil { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(12, 20, 90, 0.5); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+.has-card .sx-veil { opacity: 1; pointer-events: auto; }
+.sx-card { width: min(430px, 88vw); padding: 30px 30px 26px; border-radius: 26px; background: var(--cream); color: var(--ink); box-shadow: 0 30px 60px rgba(4, 8, 50, 0.45); transform: translateY(24px) scale(0.95); transition: transform 0.5s var(--spring); }
+.has-card .sx-card { transform: none; }
+.sx-card-eye { margin: 0 0 10px; font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: #d6245f; }
+.sx-card h2 { margin: 0; font-family: var(--font-display), sans-serif; font-weight: 400; font-size: clamp(42px, 5vw, 60px); line-height: 0.9; }
+.sx-card h2 em { font-style: normal; color: var(--berry); }
+.sx-card p { margin: 14px 0 0; font-size: 14.5px; line-height: 1.5; opacity: 0.82; }
+.sx-card-row { display: flex; gap: 8px; margin-top: 22px; }
+.sx-card .sx-go { background: var(--blue); color: #fff; box-shadow: 0 3px 0 #17279a; }
+.sx-card .sx-go:hover { box-shadow: 0 4px 0 #17279a; }
+.sx-card .sx-over { border-color: rgba(19, 26, 58, 0.25); }
+.sx-card .sx-over:hover { background: rgba(19, 26, 58, 0.07); }
+
+@keyframes sx-pop { from { transform: scale(0); } to { transform: none; } }
+@keyframes sx-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ── a short screen: the sentence goes and the headline shrinks, so the
+   counter never runs into the words above it ── */
+@media (min-width: 861px) and (max-height: 770px) {
+  .sx-sub { display: none; }
+  .sx-title { font-size: min(7.4vw, 14.5svh); }
+  .sx-note { min-height: 0; }
+}
+
+/* ── a narrower laptop: the nav goes, the columns tighten ── */
+@media (max-width: 1100px) {
+  .sx-nav { display: none; }
+  .sixer { --B: min(36vw, 70svh); grid-template-columns: minmax(300px, 31vw) minmax(0, 1fr) 236px; }
+}
+
+/* ── phone and small tablet: one column that scrolls ── */
+@media (max-width: 860px) {
+  .sixer { --B: min(88vw, 52svh, 500px); height: auto; min-height: 100svh; display: flex; flex-direction: column; padding-bottom: 34px; }
+  .sx-head { height: 68px; flex: none; }
+  .sx-copy { padding-top: 2px; text-align: center; }
+  .sx-title { font-size: min(21vw, 104px); }
+  .sx-sub { display: none; }
+  /* the box comes before the counter, so it is on the first screen */
+  .sixer { background: var(--blue); }
+  /* …and it stays pinned to the top while the counter scrolls under it,
+     so a donut is always seen landing */
+  .sx-stage { order: 1; position: sticky; top: 0; z-index: 6; gap: 10px; margin: 8px calc(var(--edge) * -1) 0; padding: 10px 0 22px; background: linear-gradient(var(--blue) 88%, rgba(42, 69, 226, 0)); }
+  .sx-shelf { order: 2; margin-top: 6px; }
+  .sx-slip { order: 3; }
+  .sx-thumb { width: clamp(44px, 13vw, 60px); }
+  .sx-tile { padding: 9px 2px 8px; }
+  .sx-name { font-size: 11.5px; min-height: 2.3em; display: grid; align-items: center; }
+  .sx-note { text-align: center; min-height: 2.7em; }
+  .sx-slip { margin-top: 14px; display: flex; flex-direction: column; }
+  .sx-actions { order: -1; margin: 0 0 22px; }
+  .sx-slip-in { rotate: 0deg; }
+  .sx-lines { max-height: none; }
+  /* beside the box there is no room: the extras sit on its lower corners */
+  .sx-extra { width: calc(var(--B) * 0.17); }
+  .sx-extra-coffee { left: auto; right: 2px; top: auto; bottom: 4px; }
+  .sx-extra-holes { left: auto; right: calc(var(--B) * 0.18); top: auto; bottom: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-piece-in, .sx-lines li, .sx-count { animation: none !important; }
+  .sx-piece-in, .sx-lid, .sx-seal, .sx-extra, .sx-card, .sx-thumb { transition-duration: 0.01s !important; transition-delay: 0s !important; }
+}
+````
+
+### `src/app/layout.tsx`
+
+````tsx
+import type { Metadata, Viewport } from "next";
+import { Bagel_Fat_One, DM_Mono, Figtree } from "next/font/google";
+import "./globals.css";
+
+const display = Bagel_Fat_One({ subsets: ["latin"], weight: "400", variable: "--font-display", display: "swap" });
+const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const mono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
+
+export const metadata: Metadata = {
+  title: "Sixer — donuts by the half dozen",
+  description: "A donut shop on one screen: tap a donut and it flies into the box, the order slip adds it up, and the lid closes on six. Built from the SmartDuke Studio prompt.",
+};
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#2a45e2" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
+}
+````
+
+### `src/app/page.tsx`
+
+````tsx
+import { Sixer } from "../components/sixer/sixer";
+
+export default function Page() {
+  return (
+    <main>
+      <Sixer />
+    </main>
+  );
+}
+````
+
+### `src/components/sixer/sixer.tsx`
+
+````tsx
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { BOX, BRAND, DONUTS, EXTRAS, NAV, START, type Donut } from "../../config";
+
+const BASE = "https://smartduke.studio/demo/sixer";
+const img = (file: string) => `${BASE}/img/${file}`;
+const money = (n: number) => `${BRAND.currency}${n.toFixed(2)}`;
+const BY_ID: Record<string, Donut> = Object.fromEntries(DONUTS.map((d) => [d.id, d]));
+const SLOTS = BOX.slots.length;
+
+type Piece = { key: number; id: string; delay: number; leaving?: boolean };
+type Rect = { x: number; y: number; w: number };
+
+/* A number that counts to its new value instead of jumping. */
+function useCount(target: number) {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    const start = from.current;
+    if (start === target) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - t0) / 420);
+      const v = start + (target - start) * (1 - Math.pow(1 - k, 3));
+      from.current = v;
+      setShown(v);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return shown;
+}
+
+function Art({ file }: { file: string }) {
+  return <img src={img(file)} alt="" draggable={false} />;
+}
+
+export function Sixer() {
+  const nextKey = useRef(START.length + 1);
+  /* one entry for each place in the box, in order */
+  const [slots, setSlots] = useState<(Piece | null)[]>(() =>
+    BOX.slots.map((_, i) => (START[i] ? { key: i + 1, id: START[i], delay: 350 + i * 190 } : null)),
+  );
+  const [extras, setExtras] = useState<Record<string, boolean>>({});
+  const [closed, setClosed] = useState(false);
+  const [card, setCard] = useState(false);
+  const [orderNo, setOrderNo] = useState(118);
+  const [last, setLast] = useState<string | null>(null);
+
+  const boxRef = useRef<HTMLDivElement>(null);
+  const pieceEls = useRef(new Map<number, HTMLButtonElement>());
+  const flights = useRef(new Map<number, Rect>()); // where a new donut is flying in from
+  const timers = useRef<number[]>([]);
+
+  const later = useCallback((fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  }, []);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const live = useMemo(() => slots.filter((p): p is Piece => !!p && !p.leaving), [slots]);
+  const full = live.length >= SLOTS && slots.every((p) => p && !p.leaving);
+  const left = SLOTS - live.length;
+
+  /* The box gives a little when a donut lands in it. */
+  const thud = useCallback((strength = 1) => {
+    boxRef.current?.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: `scale(${1 - 0.016 * strength})`, offset: 0.4 },
+        { transform: `scale(${1 + 0.006 * strength})`, offset: 0.75 },
+        { transform: "scale(1)" },
+      ],
+      { duration: 340, easing: "ease-out" },
+    );
+  }, []);
+
+  const add = useCallback(
+    (id: string, from?: HTMLElement | null) => {
+      if (closed) return;
+      const at = slots.findIndex((p) => !p);
+      if (at < 0) return;
+      const key = nextKey.current++;
+      if (from) {
+        const r = from.getBoundingClientRect();
+        flights.current.set(key, { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width });
+      }
+      setSlots((list) => list.map((p, i) => (i === at ? { key, id, delay: 0 } : p)));
+      setLast(id);
+      later(() => thud(), 470);
+    },
+    [closed, slots, later, thud],
+  );
+
+  /* A new donut starts where its tile is and flies into its place. The
+     element is already in the box; only its transform is animated, so
+     nothing has to be measured again when the flight ends. */
+  useLayoutEffect(() => {
+    if (flights.current.size === 0) return;
+    const still = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const [key, from] of flights.current) {
+      const el = pieceEls.current.get(key);
+      if (!el || still) continue;
+      const r = el.getBoundingClientRect();
+      const dx = from.x - (r.left + r.width / 2);
+      const dy = from.y - (r.top + r.height / 2);
+      const s = from.w / r.width;
+      const lift = Math.min(90, 30 + Math.hypot(dx, dy) * 0.12);
+      const turn = dx > 0 ? -210 : 210;
+      el.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${s}) rotate(${turn}deg)`, zIndex: 30, easing: "cubic-bezier(0.3, 0, 0.3, 1)" },
+          { transform: `translate(${dx * 0.42}px, ${dy * 0.42 - lift}px) scale(${Math.max(1.16, s)}) rotate(${turn * 0.35}deg)`, zIndex: 30, offset: 0.55, easing: "cubic-bezier(0.5, 0, 0.8, 0.6)" },
+          { transform: "translate(0, 0) scale(0.94) rotate(0deg)", zIndex: 30, offset: 0.86 },
+          { transform: "translate(0, 0) scale(1.03) rotate(0deg)", zIndex: 30, offset: 0.94 },
+          { transform: "translate(0, 0) scale(1) rotate(0deg)", zIndex: 30 },
+        ],
+        { duration: 560, fill: "backwards" },
+      );
+    }
+    flights.current.clear();
+  }, [slots]);
+
+  const remove = useCallback(
+    (key: number) => {
+      if (closed) return;
+      setSlots((list) => list.map((p) => (p && p.key === key ? { ...p, leaving: true } : p)));
+      later(() => setSlots((list) => list.map((p) => (p && p.key === key ? null : p))), 300);
+    },
+    [closed, later],
+  );
+
+  const removeOne = useCallback(
+    (id: string) => {
+      const hit = [...live].reverse().find((p) => p.id === id);
+      if (hit) remove(hit.key);
+    },
+    [live, remove],
+  );
+
+  const close = useCallback(() => {
+    if (closed || !full) return;
+    setClosed(true);
+    boxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    later(() => thud(2.2), 430);
+    later(() => setCard(true), 1650);
+  }, [closed, full, later, thud]);
+
+  const reset = useCallback(() => {
+    setCard(false);
+    setClosed(false);
+    setLast(null);
+    setExtras({});
+    setSlots((list) => list.map((p) => (p ? { ...p, leaving: true } : p)));
+    later(() => setSlots(BOX.slots.map(() => null)), 300);
+  }, [later]);
+
+  const again = useCallback(() => {
+    reset();
+    setOrderNo((n) => n + 1);
+  }, [reset]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCard(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  /* The slip: one line for each flavour, in the order it went in. */
+  const lines = useMemo(() => {
+    const out: { id: string; name: string; qty: number; price: number }[] = [];
+    for (const p of [...live].sort((a, b) => a.key - b.key)) {
+      const d = BY_ID[p.id];
+      const line = out.find((l) => l.id === p.id);
+      if (line) line.qty += 1;
+      else out.push({ id: d.id, name: d.name, qty: 1, price: d.price });
+    }
+    return out;
+  }, [live]);
+  const picked = EXTRAS.filter((e) => extras[e.id]);
+  const deal = full ? BOX.deal : 0;
+  const total = lines.reduce((sum, l) => sum + l.qty * l.price, 0) + picked.reduce((sum, e) => sum + e.price, 0) - deal;
+  const shownTotal = useCount(total);
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const p of live) c[p.id] = (c[p.id] || 0) + 1;
+    return c;
+  }, [live]);
+  const lastDonut = last ? BY_ID[last] : null;
+  const no = String(orderNo).padStart(3, "0");
+
+  return (
+    <section className={`sixer${closed ? " is-closed" : ""}${card ? " has-card" : ""}`}>
+      <header className="sx-head">
+        <a className="sx-brand" href="#" aria-label={BRAND.name}>
+          Sixer<i aria-hidden="true" />
+        </a>
+        <nav className="sx-nav" aria-label="Main">
+          {NAV.map((n) => (
+            <a key={n} href="#">{n}</a>
+          ))}
+        </nav>
+        <a className="sx-cta" href="#">Order ahead</a>
+      </header>
+
+      {/* ── the words and the counter ── */}
+      <div className="sx-copy">
+        <p className="sx-eyebrow">Fried fresh · every morning from 7</p>
+        <h1 className="sx-title">
+          Pick <em>six.</em>
+        </h1>
+        <p className="sx-sub">Tap a donut and it goes in the box. Tap one in the box to swap it. Ready in {BRAND.ready}.</p>
+      </div>
+
+      <div className="sx-shelf" role="group" aria-label="Donuts and extras">
+        <div className="sx-shelf-in">
+          {DONUTS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              className="sx-tile"
+              onClick={(e) => add(d.id, e.currentTarget.querySelector<HTMLElement>(".sx-thumb"))}
+              disabled={closed || full}
+              aria-label={`Add ${d.name}, ${money(d.price)}`}
+            >
+              <span className="sx-thumb"><Art file={d.img} /></span>
+              <span className="sx-name">{d.name}</span>
+              <span className="sx-price">{money(d.price)}</span>
+              {counts[d.id] ? <span className="sx-count" key={counts[d.id]}>{counts[d.id]}</span> : null}
+            </button>
+          ))}
+          {EXTRAS.map((e) => (
+            <button
+              key={e.id}
+              type="button"
+              className={`sx-tile sx-tile-extra${extras[e.id] ? " is-on" : ""}`}
+              onClick={() => setExtras((v) => ({ ...v, [e.id]: !v[e.id] }))}
+              disabled={closed}
+              aria-pressed={!!extras[e.id]}
+              aria-label={`${extras[e.id] ? "Remove" : "Add"} ${e.name}, ${money(e.price)}`}
+            >
+              <span className="sx-thumb"><Art file={e.img} /></span>
+              <span className="sx-name">{e.name}</span>
+              <span className="sx-price">{money(e.price)}</span>
+              {extras[e.id] ? <span className="sx-count">✓</span> : null}
+            </button>
+          ))}
+        </div>
+        <p className="sx-note" aria-live="polite">
+          {closed ? "Boxed and on its way to the counter." : full ? "The box is full. Close it, or tap a donut to swap." : lastDonut ? (
+            <>
+              <b>{lastDonut.name}.</b> {lastDonut.note}
+            </>
+          ) : "Tap to add · tap the box to take one out"}
+        </p>
+      </div>
+
+      {/* ── the box ── */}
+      <div className="sx-stage">
+        <p className="sx-meter" aria-hidden="true">
+          {BOX.slots.map((_, i) => (
+            <i key={i} className={i < live.length ? "is-on" : ""} />
+          ))}
+          <span>{live.length} of {SLOTS}</span>
+        </p>
+
+        <div className="sx-box" ref={boxRef} style={{ "--ratio": BOX.ratio, "--size": BOX.size } as CSSProperties}>
+          <img className="sx-box-img" src={img(BOX.open)} alt="" draggable={false} />
+
+          {BOX.slots.map((s, i) => (
+            <span key={i} className="sx-slot" style={{ "--x": s.x, "--y": s.y } as CSSProperties} aria-hidden="true" />
+          ))}
+
+          {slots.map((p, i) => {
+            if (!p) return null;
+            const d = BY_ID[p.id];
+            const s = BOX.slots[i];
+            const vars = {
+              "--x": s.x,
+              "--y": s.y,
+              "--turn": `${((p.key * 47) % 50) - 25}deg`,
+              "--d": `${p.delay}ms`,
+            } as CSSProperties;
+            return (
+              <button
+                key={p.key}
+                type="button"
+                ref={(el) => {
+                  if (el) pieceEls.current.set(p.key, el);
+                  else pieceEls.current.delete(p.key);
+                }}
+                className={`sx-piece${p.leaving ? " is-leaving" : ""}${p.delay ? " is-opening" : ""}`}
+                style={vars}
+                onClick={() => remove(p.key)}
+                disabled={closed || p.leaving}
+                aria-label={`Take out ${d.name}`}
+              >
+                <span className="sx-piece-in"><Art file={d.img} /></span>
+              </button>
+            );
+          })}
+
+          <div className="sx-lid" aria-hidden="true">
+            <img src={img(BOX.closed)} alt="" draggable={false} />
+            <span className="sx-seal">
+              <b>Sixer</b>
+              <i>n° {no}</i>
+            </span>
+          </div>
+        </div>
+
+        {EXTRAS.map((e) => (
+          <span key={e.id} className={`sx-extra sx-extra-${e.id}${extras[e.id] ? " is-on" : ""}`} aria-hidden="true">
+            <Art file={e.img} />
+          </span>
+        ))}
+      </div>
+
+      {/* ── the order slip ── */}
+      <aside className="sx-slip" aria-label="Your order">
+        <div className="sx-slip-in">
+          <p className="sx-slip-head">
+            <b>Order slip</b>
+            <span>n° {no}</span>
+          </p>
+          <ul className="sx-lines">
+            {lines.map((l) => (
+              <li key={l.id}>
+                <span>
+                  {l.name}
+                  {l.qty > 1 ? <em> ×{l.qty}</em> : null}
+                </span>
+                <button type="button" onClick={() => removeOne(l.id)} disabled={closed} aria-label={`Take out one ${l.name}`}>−</button>
+                <b>{money(l.qty * l.price)}</b>
+              </li>
+            ))}
+            {picked.map((e) => (
+              <li key={e.id}>
+                <span>{e.name}</span>
+                <button type="button" onClick={() => setExtras((v) => ({ ...v, [e.id]: false }))} disabled={closed} aria-label={`Remove ${e.name}`}>−</button>
+                <b>{money(e.price)}</b>
+              </li>
+            ))}
+            {deal ? (
+              <li className="sx-deal">
+                <span>Box of six</span>
+                <i />
+                <b>−{money(deal)}</b>
+              </li>
+            ) : null}
+          </ul>
+          {lines.length === 0 && picked.length === 0 ? <p className="sx-empty">An empty box. Pick your first donut.</p> : null}
+          <p className="sx-total">
+            <span>Total</span>
+            <b>{money(Math.max(0, shownTotal))}</b>
+          </p>
+        </div>
+        <div className="sx-actions">
+          {closed ? (
+            <button type="button" className="sx-go" onClick={again}>Fill another</button>
+          ) : (
+            <button type="button" className="sx-go" onClick={close} disabled={!full}>
+              {full ? "Close the box" : `Pick ${left} more`}
+            </button>
+          )}
+          <button type="button" className="sx-over" onClick={reset}>Empty it</button>
+        </div>
+      </aside>
+
+      {/* ── order placed ── */}
+      <div className="sx-veil" onClick={() => setCard(false)} aria-hidden={!card}>
+        <div className="sx-card" role="dialog" aria-modal="true" aria-label="Order placed" onClick={(e) => e.stopPropagation()}>
+          <p className="sx-card-eye">Order n° {no}</p>
+          <h2>
+            Boxed <em>up.</em>
+          </h2>
+          <p>
+            Six donuts, {lines.length} {lines.length === 1 ? "flavour" : "flavours"}
+            {picked.length ? `, plus ${picked.map((e) => e.name.toLowerCase()).join(" and ")}` : ""}: {money(total)}. On the counter in {BRAND.ready}.
+          </p>
+          <div className="sx-card-row">
+            <button type="button" className="sx-go" onClick={again} tabIndex={card ? 0 : -1}>Fill another</button>
+            <button type="button" className="sx-over" onClick={() => setCard(false)} tabIndex={card ? 0 : -1}>Close</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+````
+
+### `src/config.ts`
+
+````ts
+/* ── Everything you are likely to change lives in this file ─────────
+   Brand, prices, the donuts on the counter and where they sit in the
+   box. Swap an image in public/img, keep the file name, and it just
+   works. */
+
+export const BRAND = {
+  name: "Sixer",
+  tagline: "Donuts by the half dozen",
+  ready: "10 minutes",
+  currency: "$",
+};
+
+export const NAV = ["Flavours", "Bakery", "Find us", "Order"];
+
+export type Donut = {
+  id: string;
+  name: string;
+  /** one line shown when it goes into the box */
+  note: string;
+  price: number;
+  /** file in public/img: a cut-out seen from directly above */
+  img: string;
+};
+
+export const DONUTS: Donut[] = [
+  { id: "glazed", name: "Glazed", note: "The original. Warm sugar glaze, nothing else.", price: 3.25, img: "donut-glazed.webp" },
+  { id: "chocolate", name: "Chocolate", note: "Dark chocolate icing and a fistful of sprinkles.", price: 3.75, img: "donut-chocolate.webp" },
+  { id: "strawberry", name: "Strawberry", note: "Real strawberry icing, freeze-dried pieces on top.", price: 3.75, img: "donut-strawberry.webp" },
+  { id: "pistachio", name: "Pistachio", note: "Pistachio icing with a crown of chopped nuts.", price: 4.25, img: "donut-pistachio.webp" },
+  { id: "blueberry", name: "Blueberry", note: "A thin blueberry glaze that cracks when you bite.", price: 3.75, img: "donut-blueberry.webp" },
+  { id: "caramel", name: "Caramel", note: "Caramel icing, more caramel, flakes of sea salt.", price: 4, img: "donut-caramel.webp" },
+  { id: "cookies", name: "Cookie crumb", note: "Vanilla icing under a rubble of chocolate cookie.", price: 4, img: "donut-cookies.webp" },
+  { id: "cinnamon", name: "Cinnamon", note: "No icing. Rolled in cinnamon sugar while hot.", price: 3.25, img: "donut-cinnamon.webp" },
+  { id: "lemon", name: "Lemon curd", note: "No hole. Filled to the edge with sharp lemon curd.", price: 4.25, img: "donut-lemon.webp" },
+  { id: "matcha", name: "Matcha", note: "Matcha icing with white chocolate across it.", price: 4.25, img: "donut-matcha.webp" },
+];
+
+/* Things that go beside the box, not in it. */
+export const EXTRAS = [
+  { id: "coffee", name: "Flat white", price: 4, img: "coffee.webp" },
+  { id: "holes", name: "Donut holes", price: 3.5, img: "holes.webp" },
+];
+
+/* The box. Everything is a share of the box image's WIDTH, so the box
+   can be any size on screen.
+     ratio  image height ÷ width
+     size   width of one donut
+     slots  the centre of each place in the box: x from the left edge,
+            y from the top edge (y is a share of the box HEIGHT)       */
+export const BOX = {
+  open: "box-open.webp",
+  closed: "box-closed.webp",
+  ratio: 0.676,
+  size: 0.272,
+  slots: [
+    { x: 0.2, y: 0.292 }, { x: 0.502, y: 0.292 }, { x: 0.804, y: 0.292 },
+    { x: 0.2, y: 0.716 }, { x: 0.502, y: 0.716 }, { x: 0.804, y: 0.716 },
+  ],
+  /** taken off the total once every place is filled */
+  deal: 2,
+};
+
+/* What is in the box when the page opens. */
+export const START = ["glazed", "strawberry"];
+````
+
+## 4. Check it
+
+- It looks and moves exactly like the demo at https://smartduke.studio/demo/sixer.
+- No errors in the browser console, and no picture or film fails to load.
+- It works on a phone too: check it at 390px wide.
