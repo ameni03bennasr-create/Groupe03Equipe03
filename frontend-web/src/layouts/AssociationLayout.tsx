@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Home, Search, ShoppingCart, ShoppingBag, User, LogOut, Menu, X, Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Home, Search, ShoppingCart, ShoppingBag, User, LogOut, Menu, X, Users, ChevronLeft, ChevronRight, Package } from 'lucide-react';
 import BrandLogo from '@/components/brand/BrandLogo';
 import type { ReactNode } from 'react';
 import type { AssociationWorkspace } from '@/hooks/useAssociationWorkspace';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+
 
 export function AssociationLayout({ ws, children }: { ws: AssociationWorkspace, children: ReactNode }) {
   const { currentPage, navigateTo, mobileMenuOpen, setMobileMenuOpen, association, toast } = ws;
@@ -19,7 +20,10 @@ export function AssociationLayout({ ws, children }: { ws: AssociationWorkspace, 
     { id: 'explore', label: 'Explorer', icon: Search, badge: null },
     { id: 'cart', label: 'Panier Groupé', icon: ShoppingCart, badge: cartCount > 0 ? cartCount : null }, // <-- Badge
     { id: 'orders', label: 'Demandes Groupées', icon: ShoppingBag, badge: null },
+    { id: 'grouped-offers', label: 'Offres Groupées', icon: Package, badge: null },
+
     { id: 'profile', label: 'Profil du Club', icon: User, badge: null },
+
   ] as const;
 
   return (
@@ -56,7 +60,7 @@ export function AssociationLayout({ ws, children }: { ws: AssociationWorkspace, 
 
         <nav className={`flex-1 py-3 space-y-1 ${isCollapsed ? 'px-2' : 'px-4'}`}>
           {navItems.map((item) => (
-            <button key={item.id} title={isCollapsed ? item.label : undefined} onClick={() => navigateTo(item.id)} className={`w-full flex items-center py-2.5 rounded-xl text-sm font-semibold transition-all ${currentPage === item.id ? 'bg-[#A84F32] text-white' : 'text-stone-600 hover:bg-[#F8F1E7]'} ${isCollapsed ? 'justify-center px-0' : 'justify-between px-3.5'}`}>
+            <button key={item.id} title={isCollapsed ? item.label : undefined} onClick={() => navigateTo(item.id as Parameters<typeof navigateTo>[0])} className={`w-full flex items-center py-2.5 rounded-xl text-sm font-semibold transition-all ${currentPage === item.id ? 'bg-[#A84F32] text-white' : 'text-stone-600 hover:bg-[#F8F1E7]'} ${isCollapsed ? 'justify-center px-0' : 'justify-between px-3.5'}`}>
               <span className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
                 <item.icon className="w-4 h-4" />
                 {!isCollapsed && <span>{item.label}</span>}

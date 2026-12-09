@@ -17,11 +17,13 @@ import { MerchantAuthLayout } from '@/layouts/MerchantAuthLayout';
 import { MerchantLayout } from '@/layouts/MerchantLayout';
 import { useMerchantWorkspace } from '@/hooks/useMerchantWorkspace';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { ALL_13_PAGES, MERCHANT_BASE_PATH, MERCHANT_DEFAULT_PAGE } from '@/config/merchantPages';
+import { MERCHANT_BASE_PATH, MERCHANT_DEFAULT_PAGE } from '@/config/merchantPages';
 import { SpaceGate } from '@/routes/SpaceGate';
 import { useAuth } from '@/hooks/useAuth';
 import { registerMerchant } from '@/services/registrationService';
 import { authService } from '@/services/authService';
+import { MerchantCreateGroupedPage } from './MerchantCreateGroupedPage';
+import { MerchantCreateSurprisePage } from './MerchantCreateSurprisePage';
 
 
 /** Merchant space: composes the workspace state, the layouts and the page switch. */
@@ -53,14 +55,14 @@ export default function MerchantSpace() {
     setNotifications
   } = ws;
 
-  useDocumentTitle(ALL_13_PAGES.find((p) => p.id === currentPage)?.label ?? '');
+  useDocumentTitle(currentPage);
 
   const editingOffer = offers.find((o) => o.id === editingOfferId);
   const selectedOrder = orders.find((o) => o.id === selectedOrderId);
 
   const authView = (
     <MerchantAuthLayout>
-      {currentPage === 'register' ? (
+      {String(currentPage) === 'register' ? (
         <MerchantRegisterPage
           onSubmit={registerMerchant}
           onGoLogin={() => navigateTo('login')}
@@ -68,11 +70,13 @@ export default function MerchantSpace() {
       ) : (
         <MerchantLoginPage
           onSubmit={async (email, password) => {
-            await login('merchant', email, password);
+            await login(email, password);
             navigateTo('dashboard');
           }}
           onForgotPassword={(email) => authService.sendPasswordReset(email)}
-          onGoRegister={() => navigateTo('register')}
+          onGoRegister={() =>
+            navigateTo('register' as Parameters<typeof navigateTo>[0])
+          }
         />
       )}
     </MerchantAuthLayout>
@@ -86,7 +90,12 @@ export default function MerchantSpace() {
           establishment={establishment}
           offers={offers}
           orders={orders}
-          onNavigate={navigateTo}
+          onNavigate={(page, params) =>
+            navigateTo(
+              page as Parameters<typeof navigateTo>[0],
+              params as Parameters<typeof navigateTo>[1]
+            )
+          }
         />
       )}
 
@@ -103,7 +112,12 @@ export default function MerchantSpace() {
       {currentPage === 'offers' && (
         <OffersManagementPage
           offers={offers}
-          onNavigate={navigateTo}
+          onNavigate={(page, params) =>
+            navigateTo(
+              page as Parameters<typeof navigateTo>[0],
+              params as Parameters<typeof navigateTo>[1]
+            )
+          }
           onDeleteOffer={handleDeleteOffer}
         />
       )}
@@ -116,7 +130,7 @@ export default function MerchantSpace() {
         />
       )}
 
-      {currentPage === 'edit-offer' &&
+      {(currentPage as string) === 'edit-offer' &&
         (editingOffer ? (
           <OfferFormPage
             mode="edit"
@@ -136,10 +150,18 @@ export default function MerchantSpace() {
         ))}
 
       {currentPage === 'orders' && (
-        <OrdersManagementPage orders={orders} onNavigate={navigateTo} />
+        <OrdersManagementPage
+          orders={orders}
+          onNavigate={(page, params) =>
+            navigateTo(
+              page as Parameters<typeof navigateTo>[0],
+              params as Parameters<typeof navigateTo>[1]
+            )
+          }
+        />
       )}
 
-      {currentPage === 'order-details' &&
+      {String(currentPage) === 'order-details' &&
         (selectedOrder ? (
           <OrderDetailsPage order={selectedOrder} onNavigate={navigateTo} />
         ) : (
@@ -150,6 +172,9 @@ export default function MerchantSpace() {
             action={{ label: 'Voir les commandes', onClick: () => navigateTo('orders') }}
           />
         ))}
+
+      {(currentPage as string) === 'create-grouped' && <MerchantCreateGroupedPage />}
+      {(currentPage as string) === 'create-surprise' && <MerchantCreateSurprisePage />}
 
       {currentPage === 'qr-scanner' && (
         <QrScannerValidationPage
@@ -175,8 +200,11 @@ export default function MerchantSpace() {
             )
           }
           onOpenTarget={(page, targetId) => {
-            if (page === 'order-details') navigateTo('order-details', { orderId: targetId });
-            else if (page === 'edit-offer') navigateTo('edit-offer', { offerId: targetId });
+            if ((page as string) === 'order-details') {
+              navigateTo('order-details' as Parameters<typeof navigateTo>[0], { orderId: targetId });
+            } else if ((page as string) === 'edit-offer') {
+              navigateTo('edit-offer' as Parameters<typeof navigateTo>[0], { offerId: targetId });
+            }
           }}
         />
       )}

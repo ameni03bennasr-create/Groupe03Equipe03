@@ -7,6 +7,7 @@ import { AssociationLoginPage } from './AssociationLoginPage';
 import { AssociationProfilePage } from './AssociationProfilePage';
 import { AssociationExplorePage } from './AssociationExplorePage';
 import { AssociationOrdersPage } from './AssociationOrdersPage';
+import { AssociationGroupedOffersPage } from './AssociationGroupedOffersPage';
 
 import CartPage from '@/pages/student/CartPage';
 import CheckoutPage from '@/pages/student/CheckoutPage';
@@ -14,6 +15,7 @@ import { OfferDetailsPage } from '@/pages/student/OfferDetailsPage';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Tag } from 'lucide-react';
 import type { ComponentProps } from 'react';
+
 
 export default function AssociationSpace() {
   const ws = useAssociationWorkspace();
@@ -54,6 +56,8 @@ export default function AssociationSpace() {
       {currentPage === 'cart' && <CartPage onNavigate={navigateTo as ComponentProps<typeof CartPage>['onNavigate']} />}
       {currentPage === 'checkout' && <CheckoutPage onNavigate={navigateTo as ComponentProps<typeof CheckoutPage>['onNavigate']} />}
       {currentPage === 'orders' && <AssociationOrdersPage />}
+      {(currentPage as string) === 'grouped-offers' && <AssociationGroupedOffersPage />}
+
       {currentPage === 'profile' && <AssociationProfilePage ws={ws} />}
     </AssociationLayout>
   );

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { BarChart3, Bell, CheckCircle2, LayoutDashboard, LogOut, Menu, PlusCircle, QrCode, Settings, ShoppingBag, Store, UtensilsCrossed, X, ChevronLeft, ChevronRight, Camera } from 'lucide-react';
+import { BarChart3, Bell, CheckCircle2, LayoutDashboard, LogOut, Menu, PlusCircle, QrCode, Settings, ShoppingBag, Store, UtensilsCrossed, X, ChevronLeft, ChevronRight, Camera, Package, Gift } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import BrandLogo from '@/components/brand/BrandLogo';
 import { SafeImage } from '@/components/common/SafeImage';
 import type { ReactNode } from 'react';
 import type { MerchantWorkspace } from '@/hooks/useMerchantWorkspace';
 import { useAuth } from '@/context/AuthContext';
+
 
 export function MerchantLayout({ ws, children }: { ws: MerchantWorkspace; children: ReactNode }) {
   const { toast, navigateTo, establishment, showToast, unreadNotificationsCount, setMobileMenuOpen, mobileMenuOpen, currentPage, offers, pendingPickupCount } = ws;
@@ -28,24 +29,28 @@ export function MerchantLayout({ ws, children }: { ws: MerchantWorkspace; childr
     }
   };
 
-  type MerchantPage = 'dashboard' | 'establishment' | 'offers' | 'add-offer' | 'edit-offer' | 'orders' | 'order-details' | 'qr-scanner' | 'statistics' | 'notifications' | 'settings';
-
+  type MerchantPage = 'dashboard' | 'establishment' | 'offers' | 'add-offer' | 'edit-offer' | 'orders' | 'order-details' | 'qr-scanner' | 'statistics' | 'notifications' | 'settings' | 'grouped-offers' | 'create-grouped' | 'create-surprise';
   const navItems: { id: MerchantPage; label: string; icon: LucideIcon; badge?: number | null }[] = [
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
     { id: 'establishment', label: 'Mon établissement', icon: Store },
     { id: 'offers', label: 'Mes offres', icon: UtensilsCrossed, badge: offers.length },
     { id: 'add-offer', label: 'Ajouter une offre', icon: PlusCircle },
+    
+    { id: 'grouped-offers', label: 'Offres Groupées', icon: Package },
+{ id: 'create-grouped', label: 'Créer un Pack', icon: PlusCircle },
+{ id: 'create-surprise', label: 'Panier Surprise', icon: Gift } , 
     { id: 'orders', label: 'Commandes', icon: ShoppingBag, badge: pendingPickupCount > 0 ? pendingPickupCount : null },
     { id: 'qr-scanner', label: 'Validation QR Code', icon: QrCode },
     { id: 'statistics', label: 'Statistiques', icon: BarChart3 },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadNotificationsCount > 0 ? unreadNotificationsCount : null },
-    { id: 'settings', label: 'Paramètres', icon: Settings }
+    { id: 'settings', label: 'Paramètres', icon: Settings } 
   ];
 
   const isNavActive = (itemId: string) => {
-    if (itemId === 'offers' && (currentPage === 'offers' || currentPage === 'edit-offer')) return true;
-    if (itemId === 'orders' && (currentPage === 'orders' || currentPage === 'order-details')) return true;
-    return currentPage === itemId;
+    const activePage: string = currentPage;
+    if (itemId === 'offers' && (activePage === 'offers' || activePage === 'edit-offer')) return true;
+    if (itemId === 'orders' && (activePage === 'orders' || activePage === 'order-details')) return true;
+    return activePage === itemId;
   };
 
   return (
@@ -94,7 +99,7 @@ export function MerchantLayout({ ws, children }: { ws: MerchantWorkspace; childr
 
         <nav className={`flex-1 py-3 space-y-1 overflow-y-auto ${isCollapsed ? 'px-2' : 'px-4'}`}>
           {navItems.map((item) => (
-            <button key={item.id} title={isCollapsed ? item.label : undefined} onClick={() => navigateTo(item.id)} className={`w-full flex items-center py-2.5 rounded-xl text-sm font-semibold transition-all ${isNavActive(item.id) ? 'bg-[#A84F32] text-white shadow-xs' : 'text-stone-600 hover:bg-[#F8F1E7] hover:text-stone-900'} ${isCollapsed ? 'justify-center px-0' : 'justify-between px-3.5'}`}>
+            <button key={item.id} title={isCollapsed ? item.label : undefined} onClick={() => (navigateTo as (page: MerchantPage) => void)(item.id)} className={`w-full flex items-center py-2.5 rounded-xl text-sm font-semibold transition-all ${isNavActive(item.id) ? 'bg-[#A84F32] text-white shadow-xs' : 'text-stone-600 hover:bg-[#F8F1E7] hover:text-stone-900'} ${isCollapsed ? 'justify-center px-0' : 'justify-between px-3.5'}`}>
               <span className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
                 <item.icon className={`w-4 h-4 ${isNavActive(item.id) ? 'text-white' : 'text-stone-500'}`} />
                 {!isCollapsed && <span>{item.label}</span>}
