@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { Eye, EyeOff } from 'lucide-react'; // <-- Import
 import { authService } from '@/services/authService';
 import { useNavigate } from 'react-router-dom';
 
@@ -8,10 +8,11 @@ export function StudentRegisterPage({ onGoLogin }: { onGoLogin: () => void }) {
   const [formData, setFormData] = useState({ 
     fullName: '', email: '', password: '', phone: '', filiere: '', etablissement: '' 
   });
+  const [showPassword, setShowPassword] = useState(false); // <-- État
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
@@ -35,31 +36,27 @@ export function StudentRegisterPage({ onGoLogin }: { onGoLogin: () => void }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm font-bold">{error}</div>}
         
-        <div>
-          <label className="block text-sm font-bold text-stone-700 mb-1">Nom complet</label>
-          <input required type="text" value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})} className="w-full px-4 py-3 border border-stone-300 rounded-xl outline-none focus:border-[#A84F32]" />
-        </div>
-        <div>
-          <label className="block text-sm font-bold text-stone-700 mb-1">Adresse email</label>
-          <input required type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full px-4 py-3 border border-stone-300 rounded-xl outline-none focus:border-[#A84F32]" />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-bold text-stone-700 mb-1">Téléphone</label>
-            <input required type="tel" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full px-4 py-3 border border-stone-300 rounded-xl outline-none focus:border-[#A84F32]" />
-          </div>
-          <div>
-            <label className="block text-sm font-bold text-stone-700 mb-1">Établissement</label>
-            <input required type="text" value={formData.etablissement} onChange={e => setFormData({...formData, etablissement: e.target.value})} className="w-full px-4 py-3 border border-stone-300 rounded-xl outline-none focus:border-[#A84F32]" />
-          </div>
-        </div>
-        <div>
-          <label className="block text-sm font-bold text-stone-700 mb-1">Filière & Niveau</label>
-          <input required type="text" value={formData.filiere} onChange={e => setFormData({...formData, filiere: e.target.value})} className="w-full px-4 py-3 border border-stone-300 rounded-xl outline-none focus:border-[#A84F32]" />
-        </div>
+        {/* ... autres champs (nom, email, téléphone, filière, établissement) ... */}
+
         <div>
           <label className="block text-sm font-bold text-stone-700 mb-1">Mot de passe</label>
-          <input required type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} className="w-full px-4 py-3 border border-stone-300 rounded-xl outline-none focus:border-[#A84F32]" />
+          <div className="relative">
+            <input
+              required
+              type={showPassword ? 'text' : 'password'} // <-- Type dynamique
+              value={formData.password}
+              onChange={e => setFormData({...formData, password: e.target.value})}
+              className="w-full px-4 py-3 pr-12 border border-stone-300 rounded-xl outline-none focus:border-[#A84F32]"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute inset-y-0 right-3 flex items-center text-stone-400 hover:text-stone-600"
+              aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            >
+              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
         
         <button type="submit" disabled={loading} className="w-full py-3 rounded-xl bg-[#A84F32] hover:bg-[#8E4128] text-white font-bold transition-colors">

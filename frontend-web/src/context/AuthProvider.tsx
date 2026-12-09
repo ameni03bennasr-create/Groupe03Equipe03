@@ -39,7 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email, password);
+    // .trim() supprime les espaces invisibles avant et après
+    await signInWithEmailAndPassword(auth, email.trim(), password.trim());
   };
 
   const logout = async () => {

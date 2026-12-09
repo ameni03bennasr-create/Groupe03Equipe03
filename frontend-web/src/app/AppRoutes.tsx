@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { LoadingScreen } from '@/components/common/LoadingScreen';
 import LandingPage from '@/pages/public/LandingPage';
 import NotFoundPage from '@/pages/public/NotFoundPage';
-import { LoginPage } from '@/pages/auth/LoginPage'; // <-- Importer la page de connexion unifiée
+import { LoginPage } from '@/pages/auth/LoginPage'; // <-- Import de la page unifiée
 
 const StudentSpace = lazy(() => import('@/pages/student/StudentSpace'));
 const MerchantSpace = lazy(() => import('@/pages/merchant/MerchantSpace'));
@@ -15,7 +15,7 @@ export default function AppRoutes() {
     <Suspense fallback={<LoadingScreen />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} /> {/* <-- Route de connexion */}
+        <Route path="/login" element={<LoginPage />} /> {/* <-- Route unifiée */}
         <Route path="/student/*" element={<StudentSpace />} />
         <Route path="/merchant/*" element={<MerchantSpace />} />
         <Route path="/admin/*" element={<AdminSpace />} />
